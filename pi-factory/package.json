@@ -1,0 +1,16 @@
+{
+  "name": "pi-factory",
+  "version": "1.0.0",
+  "description": "An AI software factory for pi: tickets go in, specs, parallel builds in git worktrees, independent inspection, an approval gate and a merge queue, tested code comes out on main.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "keywords": ["pi-package", "factory", "agents", "worktrees", "merge-queue", "automation"],
+  "pi": {
+    "extensions": ["./hooks/index.ts"],
+    "skills": ["./skills"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  }
+}

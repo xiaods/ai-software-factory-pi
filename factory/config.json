@@ -2,6 +2,9 @@
   "defaultBranch": "main",
   "maxParallel": 3,
   "maxRounds": 2,
+  "cli": "node pi-factory/scripts/cli.ts",
+  "worktrees": { "dir": ".pi/worktrees/" },
+  "gate": { "maxBlocks": 3 },
   "commands": {
     "setup": "npm ci --prefer-offline --no-audit --no-fund",
     "check": "npm run check",
@@ -18,9 +21,9 @@
     "destructive": "\\b(DROP|RENAME|DELETE)\\b"
   },
   "alwaysEscalate": [
-    ".claude/",
-    ".claude-plugin/",
-    "plugins/",
+    ".pi/",
+    ".agents/",
+    "pi-factory/",
     "factory/",
     "package.json",
     "package-lock.json"

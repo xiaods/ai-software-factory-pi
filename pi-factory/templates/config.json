@@ -1,0 +1,21 @@
+{
+  "defaultBranch": "main",
+  "maxParallel": 3,
+  "maxRounds": 2,
+  "cli": "node pi-factory/scripts/cli.ts",
+  "worktrees": { "dir": ".pi/worktrees/" },
+  "gate": { "maxBlocks": 3 },
+  "commands": {
+    "setup": "true",
+    "check": "true",
+    "e2e": "true",
+    "screenshot": "true"
+  },
+  "editChecks": {},
+  "alwaysEscalate": [
+    ".pi/",
+    ".agents/",
+    "factory/"
+  ],
+  "maxDiffLines": 400
+}

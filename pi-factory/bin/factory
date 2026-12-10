@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The factory CLI. Run it from inside the repository the factory works on.
+here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+exec node --no-warnings=ExperimentalWarning "$here/../scripts/cli.ts" "$@"

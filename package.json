@@ -1,7 +1,7 @@
 {
-  "name": "ai-software-factory",
+  "name": "ai-software-factory-pi",
   "version": "1.0.0",
-  "description": "A paper reading tracker, built and maintained by an AI software factory running on Claude Code.",
+  "description": "A paper reading tracker, built and maintained by an AI software factory running on pi.",
   "private": true,
   "type": "module",
   "engines": {
@@ -14,7 +14,7 @@
     "check": "npm run typecheck && npm run test",
     "e2e": "LLM_FIXTURES=1 playwright test",
     "screenshot": "LLM_FIXTURES=1 node --no-warnings=ExperimentalWarning e2e/screenshot.ts",
-    "factory": "plugins/factory/bin/factory"
+    "factory": "pi-factory/bin/factory"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
