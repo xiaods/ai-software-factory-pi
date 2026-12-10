@@ -1,0 +1,24 @@
+{
+  "name": "ai-software-factory",
+  "version": "1.0.0",
+  "description": "A paper reading tracker, built and maintained by an AI software factory running on Claude Code.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --no-warnings=ExperimentalWarning src/server.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "LLM_FIXTURES=1 node --no-warnings=ExperimentalWarning --test test/*.test.ts",
+    "check": "npm run typecheck && npm run test",
+    "e2e": "LLM_FIXTURES=1 playwright test",
+    "screenshot": "LLM_FIXTURES=1 node --no-warnings=ExperimentalWarning e2e/screenshot.ts",
+    "factory": "plugins/factory/bin/factory"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.3"
+  }
+}
