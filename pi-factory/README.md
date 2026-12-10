@@ -41,7 +41,12 @@ pi-factory/
 ├── scripts/
 │   ├── cli.ts          the deterministic half: board, next, worktree, merge…
 │   └── listen-issues.sh  GitHub issue intake
-├── bin/factory         the CLI shim
+├── dist/cli.js         scripts/cli.ts compiled: what the npm package runs
+├── bin/
+│   ├── factory         the shim the repository uses (`npm run factory`)
+│   └── factory.mjs     the npm bin, on PATH as `factory`
+├── test/cli.test.ts    node:test checks for version, install and preflight
+├── CHANGELOG.md        what each published version changed
 └── templates/          starter config.json and kaizen.md
 ```
 
@@ -74,18 +79,73 @@ every checkout.
 
 ## Install it in your own repository
 
+The package is published to npm as `@xds2000/pi-factory`, so install it by
+version. `@1.0.0` is pinned; `@1` follows the newest 1.x, and a bare name
+follows the newest release. The `@xds2000` scope is what keeps the name tied
+to its owner; an unscoped `pi-factory` was already taken.
+
 ```bash
 cd /path/to/your-repo
-pi install /path/to/pi-factory        # personal scope: every pi process gets it
-node /path/to/pi-factory/scripts/cli.ts install   # links the station agents into .pi/agents/
-/skill:factory-init                   # writes factory/config.json, folders, starter tickets
+pi install npm:@xds2000/pi-factory@1.0.0     # personal scope: every pi process gets it
+npx --yes @xds2000/pi-factory@1.0.0 install   # links the station agents into .pi/agents/
+/skill:factory-init                             # writes factory/config.json, folders, starter tickets
 ```
+
+Without npm, the same three steps work from a checkout of this repository:
+`pi install /path/to/pi-factory`, then
+`node /path/to/pi-factory/scripts/cli.ts install`, then `/skill:factory-init`.
 
 Personal scope is recommended: the quality hooks then run inside the headless
 subagents the line spawns in worktrees. Project scope
 (`pi install … --local`) works too, but a fresh worktree is a project path pi
 has not been asked to trust, and pi skips protected project resources there
 rather than prompting headlessly.
+
+`factory install` prints the `cli` command to put in `factory/config.json`.
+From an npm install that is `node ~/.pi/agent/npm/node_modules/@xds2000/pi-factory/dist/cli.js`
+(the `~` path is the same on every machine, and stays valid across version
+updates). It is safe to run `factory install` again after an update: it
+repairs agent links that npm's reinstall left dangling, and `preflight` names
+any that are broken.
+
+To move to a newer release:
+
+```bash
+pi update --extensions                         # reinstalls packages whose spec allows it
+npx --yes @xds2000/pi-factory@latest install
+pi install npm:@xds2000/pi-factory@1.1.0     # or pin the new version explicitly
+```
+
+A spec pinned to an exact version, like `@1.0.0`, is never updated by
+`pi update --extensions`; change the spec to move.
+
+## Publish a version
+
+`pi-factory/package.json` carries everything npm and pi need: the `pi`
+manifest (extension + skills + changelog), `bin.factory`, `files`, and
+`publishConfig.access: public`. `prepublishOnly` builds `dist/cli.js` from
+`scripts/cli.ts` and runs the tests, so a broken build never reaches the
+registry.
+
+```bash
+cd pi-factory
+npm version patch          # or minor/major; this writes the version and the tag
+npm publish                # publishes @xds2000/pi-factory@<version>
+git push --follow-tags
+```
+
+`npm publish` needs an npm account that owns the name
+(`npm login`, or `NODE_AUTH_TOKEN` in CI). `npm pack --dry-run` shows exactly
+what the tarball will contain; it must include `agents/`, `skills/`, `hooks/`,
+`dist/`, `scripts/`, `templates/`, `bin/`, `CHANGELOG.md` and `LICENSE`.
+
+`.github/workflows/publish-pi-factory.yml` does the same from CI: pushing a
+tag like `pi-factory-v1.0.0` publishes that version with provenance, and fails
+if the tag and `package.json` disagree. Add the repository secret `NPM_TOKEN`.
+
+Node cannot strip types from a `.ts` file under `node_modules`, which is why
+the CLI ships compiled in `dist/`. The hooks stay TypeScript: pi loads those
+itself.
 
 Station agents carry no model of their own, so by default every station
 runs on the session's model. Set per-station models in `factory/config.json`

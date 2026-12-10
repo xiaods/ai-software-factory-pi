@@ -1,14 +1,63 @@
 {
-  "name": "pi-factory",
+  "name": "@xds2000/pi-factory",
   "version": "1.0.0",
   "description": "An AI software factory for pi: tickets go in, specs, parallel builds in git worktrees, independent inspection, an approval gate and a merge queue, tested code comes out on main.",
-  "private": true,
   "type": "module",
   "license": "MIT",
-  "keywords": ["pi-package", "factory", "agents", "worktrees", "merge-queue", "automation"],
+  "author": "Xiao Deshi <xiaods@gmail.com>",
+  "homepage": "https://github.com/xiaods/ai-software-factory-pi/tree/main/pi-factory#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaods/ai-software-factory-pi.git",
+    "directory": "pi-factory"
+  },
+  "bugs": {
+    "url": "https://github.com/xiaods/ai-software-factory-pi/issues"
+  },
+  "keywords": [
+    "pi-package",
+    "pi",
+    "factory",
+    "agents",
+    "worktrees",
+    "merge-queue",
+    "automation"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "bin": {
+    "factory": "./bin/factory.mjs"
+  },
+  "files": [
+    "agents",
+    "bin",
+    "dist",
+    "hooks",
+    "scripts",
+    "skills",
+    "templates",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md"
+  ],
   "pi": {
-    "extensions": ["./hooks/index.ts"],
-    "skills": ["./skills"]
+    "extensions": [
+      "./hooks/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ],
+    "changelogPath": "./CHANGELOG.md"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "node --no-warnings=ExperimentalWarning --test test/*.test.ts",
+    "pack:dry": "npm pack --dry-run",
+    "prepublishOnly": "npm run build && node --no-warnings=ExperimentalWarning dist/cli.js version && npm test"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"

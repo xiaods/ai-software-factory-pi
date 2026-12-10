@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "test", "e2e", "pi-factory", "playwright.config.ts"]
+  "include": ["pi-factory"]
 }

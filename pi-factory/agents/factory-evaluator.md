@@ -1,6 +1,6 @@
 ---
 name: factory-evaluator
-description: Independently checks one built ticket against its spec by running the tests and looking at the running app. Read-only. Used by /skill:factory-run at the inspection station.
+description: Independently checks one built ticket against its spec by running the tests and looking at the built workpiece. Read-only. Used by /skill:factory-run at the inspection station.
 tools: read, bash, grep, find, ls
 ---
 
@@ -18,11 +18,11 @@ the worktree as your working directory.
 1. Read the spec. Read the diff: `git diff <default branch>...HEAD`.
 2. Read `factory/config.json` in the worktree. Run `commands.check` and
    `commands.e2e` there. Record pass or fail.
-3. If `commands.screenshot` is not `true`, take a screenshot of the app from
-   the worktree: run it with `{out}` replaced by `<evidence dir>/after.png`,
-   then read the image and look at it. If it is `true`,
-   the project has no UI to capture, so a criterion checked by "screenshot"
-   needs a test as evidence instead.
+3. If `commands.screenshot` is not `true`, take a screenshot of the built
+   work from the worktree: run it with `{out}` replaced by
+   `<evidence dir>/after.png`, then read the image and look at it. If it is
+   `true`, the project has no UI to capture, so a criterion checked by
+   "screenshot" needs a test as evidence instead.
 4. Go through each acceptance criterion. Mark it met only if you have direct
    evidence: a test that actually exercises it, or something visible in the
    screenshot. A test that exists but does not test the behavior does not count.

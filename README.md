@@ -47,14 +47,10 @@ piece is a file you can read in a few minutes:
   tickets, creates worktrees, applies hard rules and merges, one branch at a
   time.
 
-To give the factory something real to work on, the repo also ships a small app
-called Paper Tracker, a research inbox for AI papers, plus a backlog of
-tickets for it.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/app-dark.png">
-  <img alt="Paper Tracker: a sidebar with library views, tag counts and reading progress next to a list of AI papers with tag chips and status menus" src="docs/images/app-light.png">
-</picture>
+To give the factory something real to work on, the repo ships the factory
+itself. Every ticket the line runs builds the factory package — hooks, CLI,
+agents, skills — so the station agents get practice on the thing that drives
+them.
 
 ## Contents
 
@@ -64,7 +60,6 @@ tickets for it.
 - [Agents decide, the CLI records](#agents-decide-the-cli-records)
 - [Get started](#get-started)
 - [Running the factory](#running-the-factory)
-- [The workpiece: Paper Tracker](#the-workpiece-paper-tracker)
 - [Bring the factory to your own codebase](#bring-the-factory-to-your-own-codebase)
 - [Settings you can change](#settings-you-can-change)
 - [Differences from the Claude Code version](#differences-from-the-claude-code-version)
@@ -117,16 +112,15 @@ Merging is the one step that runs strictly one at a time.
 
 ### One ticket, start to finish
 
-Here is what each station produces for ticket T-002, "Search papers by title
-or author".
+Here is what each station produces for ticket T-001, "Search the list as you type".
 
 **1. The ticket** is a Markdown file with frontmatter. You write it, run
 `/skill:factory-add`, or label a GitHub issue.
 
 ```markdown
 ---
-id: T-002
-title: Search papers by title or author
+id: T-001
+title: Search the list as you type
 status: ready
 type: feature
 priority: 2
@@ -136,56 +130,56 @@ source: seed
 
 ## Request
 
-Add a search box above the list that filters papers as you type, matching the
+Add a search box above the list that filters items as you type, matching the
 title or the authors, case-insensitive.
 ```
 
 **2. The spec writer** reads the ticket, `CLAUDE.md` and the code it touches,
-then writes `factory/specs/T-002.md` from a fixed template: goal, acceptance
+then writes `factory/specs/T-001.md` from a fixed template: goal, acceptance
 criteria, out of scope, files likely to change, and "Needs human: yes/no".
 Each criterion names its check:
 
 ```markdown
 ## Acceptance criteria
-1. Typing "attention" in the search box leaves only papers whose title or authors contain it, ignoring case (check: e2e test)
-2. The paper count in the header shows the number of matching papers (check: e2e test)
+1. Typing "attention" in the search box leaves only items whose title or authors contain it, ignoring case (check: e2e test)
+2. The item count in the header shows the number of matching items (check: e2e test)
 3. The search box sits above the list and has a visible label (check: screenshot)
 ```
 
 If the ticket is ambiguous in a way that changes what gets built, the spec
 writer says "Needs human: yes" and the ticket stops there.
 
-**3. The builder** gets its own worktree with `factory worktree add T-002`,
+**3. The builder** gets its own worktree with `factory worktree add T-001`,
 installs dependencies, makes the smallest change that meets every criterion,
 adds the tests the spec asks for, runs the check and e2e commands from
 `factory/config.json`, and commits. It ends with a report the supervisor can
 parse:
 
 ```
-TICKET: T-002
-WORKTREE: /path/to/repo/.pi/worktrees/t-002-r1
-BRANCH: worktree-t-002-r1
-CHANGED: public/js/views/list.js, public/js/state.js, public/css/components.css, e2e/search.spec.ts
-TESTS: e2e/search.spec.ts (3 tests) | check: pass | e2e: pass
+TICKET: T-001
+WORKTREE: /path/to/repo/.pi/worktrees/t-001-r1
+BRANCH: worktree-t-001-r1
+CHANGED: src/views/list.js, src/state.js, src/css/components.css, tests/search.spec.ts
+TESTS: tests/search.spec.ts (3 tests) | check: pass | e2e: pass
 NOTES: none
 ```
 
 **4. The evaluator** ignores that report. It reads the spec and the diff,
 reruns both test commands in the builder's worktree, saves a screenshot to
-`factory/evidence/T-002/after.png` and looks at it. A criterion only counts as
+`factory/evidence/T-001/after.png` and looks at it. A criterion only counts as
 met if a test actually exercises it or the screenshot shows it.
 
 ```json
 {
-  "ticket": "T-002",
+  "ticket": "T-001",
   "verdict": "FAIL",
   "checks": { "check": "pass", "e2e": "pass" },
   "criteria": [
-    { "n": 1, "met": true, "evidence": "e2e/search.spec.ts types 'ATTENTION' and asserts 3 rows" },
+    { "n": 1, "met": true, "evidence": "tests/search.spec.ts types 'ATTENTION' and asserts 3 rows" },
     { "n": 2, "met": false, "evidence": "no test reads the header count after filtering" },
     { "n": 3, "met": true, "evidence": "after.png shows a labeled search box above the list" }
   ],
-  "feedback": "1. Add an e2e assertion that the header paper count matches the filtered rows."
+  "feedback": "1. Add an e2e assertion that the header item count matches the filtered rows."
 }
 ```
 
@@ -204,7 +198,7 @@ not to escalate over style or taste.
 if it passes. If another ticket merged first and the branches conflict, the
 ticket goes back for one more build on top of the new `main`.
 
-Every step above is appended to `factory/runs/T-002.json`, so the full history
+Every step above is appended to `factory/runs/T-001.json`, so the full history
 of a ticket is in one file.
 
 ## Where the quality comes from
@@ -266,7 +260,7 @@ parallel agents never fight over status files.
 ### Requirements
 
 - [pi](https://pi.dev), logged in to a provider
-- Node 22.18 or newer. The app and the factory CLI run TypeScript directly through Node's type stripping. Run `node -v` to check.
+- Node 22.18 or newer. The factory CLI runs TypeScript directly through Node's type stripping. Run `node -v` to check.
 - git and `jq` (the listener uses `jq`)
 - For the GitHub trigger only: [`gh`](https://cli.github.com/), logged in
 
@@ -276,19 +270,19 @@ parallel agents never fight over status files.
 git clone <this repository> ai-software-factory-pi
 cd ai-software-factory-pi
 npm ci
-npx playwright install chromium   # or set PW_CHANNEL=chrome to use your installed Chrome
 npm run check                     # type check + unit tests
-npm run e2e                       # Playwright tests
 ```
 
 The line needs a green starting point. If these fail on a clean clone, fix
 that before running the factory, because every builder starts from this
 state.
 
-Install the factory package itself:
+Install the factory package itself. It is published to npm as
+`@xds2000/pi-factory`, so install it by version; a checkout works too:
 
 ```bash
-pi install ./pi-factory           # personal scope: every pi process gets the skills and the hooks
+pi install npm:@xds2000/pi-factory@1.0.0   # personal scope, pinned to a release
+pi install ./pi-factory                     # or from this checkout, unversioned
 ```
 
 Personal scope is what makes the quality hooks run inside the headless
@@ -296,11 +290,11 @@ subagents that build in worktrees. The repository also declares the package in
 `.pi/settings.json` (project scope), which is enough for the skills in your
 own session.
 
-Look at the app if you like:
-
-```bash
-npm start     # http://localhost:3000
-```
+When the package comes from npm, the factory CLI is
+`node ~/.pi/agent/npm/node_modules/@xds2000/pi-factory/dist/cli.js`;
+`factory install` prints the exact command to put in `factory/config.json`.
+See [`pi-factory/README.md`](pi-factory/README.md#install-it-in-your-own-repository)
+for pinning, updating and publishing.
 
 ### Run the line
 
@@ -327,9 +321,9 @@ Then look at what the line left behind:
 
 ```bash
 npm run factory -- report          # yield, rework and escalation numbers
-npm run factory -- show T-002      # one ticket's spec and full run record
+npm run factory -- show T-001      # one ticket's spec and full run record
 git log --oneline                  # merge commits from the queue
-ls factory/evidence/T-002/         # the evaluator's screenshot
+ls factory/evidence/T-001/         # the evaluator's screenshot
 ls .pi/worktrees/                  # worktrees still on the line
 ```
 
@@ -339,11 +333,11 @@ ls .pi/worktrees/                  # worktrees still on the line
 | --- | --- |
 | `/skill:factory-run` | Runs up to `maxParallel` ready tickets through the whole line |
 | `/skill:factory-run 2` | Same, with at most 2 tickets |
-| `/skill:factory-run T-006` | Runs that one ticket |
+| `/skill:factory-run <id>` | Runs that one ticket |
 | `/skill:factory-board` | Board plus report |
-| `/skill:factory-approve T-006` | You reviewed an escalated ticket and accept it. It goes to the merge queue. |
-| `/skill:factory-reject T-007 "use the system preference only, no toggle"` | Rejects the ticket and adds a line to [`factory/kaizen.md`](factory/kaizen.md) |
-| `/skill:factory-add "Export the list as CSV"` | Files a new ticket |
+| `/skill:factory-approve <id>` | You reviewed an escalated ticket and accept it. It goes to the merge queue. |
+| `/skill:factory-reject <id> "reason"` | Rejects the ticket and adds a line to [`factory/kaizen.md`](factory/kaizen.md) |
+| `/skill:factory-add "Anything you can see"` | Files a new ticket |
 | `/skill:factory-init` | Sets the factory up in a repository, or re-checks an existing setup |
 
 Skill arguments arrive after the command, like `/skill:factory-run 3`.
@@ -382,48 +376,6 @@ a ticket, runs `pi --mode json "/skill:factory-run <id>"` headlessly and
 comments the result on the issue. It runs on your plan, and only while your
 machine is on.
 
-## The workpiece: Paper Tracker
-
-Paper Tracker is a personal inbox for AI papers. It has library views with
-live counts, tag filters, a status menu with optimistic updates, a detail
-page, an in-app PDF reader, light and dark themes, loading, empty and error
-states, and a mobile drawer. It ships with 40 seed papers.
-
-| | |
-| --- | --- |
-| Server | Node 22.18+, `node:http`, `node:sqlite`, no framework |
-| Client | Plain HTML, CSS and ES modules in `public/`, no build step, no runtime dependencies |
-| Data | SQLite, schema from numbered files in `migrations/` |
-| LLM | `src/llm.ts`, an OpenRouter client with offline fixtures for tests |
-| Tests | `node:test` unit tests in `test/`, Playwright specs in `e2e/` |
-
-| Command | What it does |
-| --- | --- |
-| `npm start` | Runs the app on http://localhost:3000 and loads `.env` if present |
-| `npm run check` | Type check and unit tests |
-| `npm run e2e` | Playwright tests, offline |
-| `npm run screenshot -- --out shot.png [--path '/#/paper/1706.03762'] [--width 390] [--theme dark]` | Renders the app to an image |
-| `npm run factory -- <command>` | The factory CLI, from `pi-factory/bin/factory` |
-
-The app is small on purpose, but it's built the way a codebase needs to be
-built before agents can work on it unattended:
-
-- **One command per kind of check.** `npm run check` and `npm run e2e` are all
-  a builder or evaluator needs to know.
-- **Tests never touch the network.** LLM calls answer from saved fixtures in
-  `test/fixtures/llm/`. The reader tests answer arXiv requests with
-  `page.route`. A test that depends on the internet fails for reasons no
-  builder can fix.
-- **A screenshot command.** The evaluator looks at the app the way a person
-  would, which catches broken layouts that tests miss.
-- **Stable test hooks.** Every control has an accessible name and a `data-testid`.
-- **Migrations that a rule can judge.** The schema only changes through new
-  numbered SQL files. A simple rule then merges additive migrations
-  automatically and sends anything destructive to a person.
-- **Written conventions.** [`CLAUDE.md`](CLAUDE.md) says where styles go, how
-  views are built, and what every change needs. pi reads it along with every
-  station agent.
-
 ## Bring the factory to your own codebase
 
 The factory ships as a pi package. The package holds the parts that are the
@@ -440,7 +392,7 @@ sure your repo has:
 - [ ] a **setup** command that installs dependencies in a fresh checkout (every worktree is one)
 - [ ] a **check** command that type checks or lints and runs unit tests, in under a minute or so
 - [ ] an **e2e** command for integration or browser tests, or plan to use `true`
-- [ ] a **screenshot** command that renders the app to a file, or plan to use `true` if there's no UI
+- [ ] a **screenshot** command that renders the UI to a file, or plan to use `true` if there's no UI
 - [ ] tests that pass offline and give the same result every run
 - [ ] a `CLAUDE.md` with your stack, commands, layout and conventions (`/skill:factory-init` offers to write a first one)
 - [ ] a clean, green default branch
@@ -492,8 +444,8 @@ looks like.
 
 | Works well | Goes badly |
 | --- | --- |
-| "Add a search box above the list that filters papers by title or author as you type, case-insensitive." | "Improve search." |
-| "Add tests for PATCH /api/papers/:id covering an unknown id (404), a non-JSON body (400) and a missing status (400)." | "Add more tests." |
+| "Add a search box above the list that filters tickets as you type, case-insensitive." | "Improve search." |
+| "Add tests for PATCH /api/tickets/:id covering an unknown id (404), a non-JSON body (400) and a missing status (400)." | "Add more tests." |
 | One feature per ticket, with `depends_on` for ordering | Five features in one ticket |
 
 Keep design and taste work out of the factory. The evaluator judges against
@@ -508,7 +460,8 @@ numbers get worse, look at the kaizen backlog.
 
 ## Settings you can change
 
-`factory/config.json`. The second column shows this repo's values.
+`factory/config.json`. The second column shows the defaults that
+`/skill:factory-init` writes to your repository.
 
 | Key | This repo | What it controls |
 | --- | --- | --- |
@@ -519,10 +472,10 @@ numbers get worse, look at the kaizen backlog.
 | `cli` | `node pi-factory/scripts/cli.ts` | How agents invoke the factory CLI from the repository root |
 | `worktrees.dir` | `.pi/worktrees/` | Where isolated builder checkouts live (must be gitignored) |
 | `gate.maxBlocks` | `3` | How many times the stop cord sends a builder back before it gives up |
-| `commands.setup` | `npm ci ...` | Installs dependencies in a new worktree |
+| `commands.setup` | `npm ci` | Installs dependencies in a new worktree |
 | `commands.check` | `npm run check` | Run by the stop cord and the merge queue |
-| `commands.e2e` | `npm run e2e` | Run by builders and the evaluator |
-| `commands.screenshot` | `npm run screenshot -- --out {out}` | Evaluator evidence. `{out}` is replaced with the file path. `true` means no UI, and visual criteria need a test instead. |
+| `commands.e2e` | `true` | Run by builders and the evaluator if there are none |
+| `commands.screenshot` | `true` | Evaluator evidence. `{out}` is replaced with the file path. `true` means no UI, and visual criteria need a test instead. |
 | `editChecks` | `*.ts`: `tsc`, `*.js` and `*.mjs`: `node --check` | Per-file checks run after every edit, keyed by glob. `{file}` is replaced with the edited path. Keep them fast. |
 | `migrations.path` | `migrations/` | Where schema migrations live. Leave `migrations` out if your project has none. |
 | `migrations.destructive` | `\b(DROP\|RENAME\|DELETE)\b` | A regular expression. A new migration that matches it goes to a person. |
@@ -578,11 +531,8 @@ pi-factory/                the factory as a pi package
   scripts/cli.ts           the deterministic half of the factory
   scripts/listen-issues.sh GitHub issue intake
   bin/factory              CLI shim
-src/ server.ts db.ts llm.ts  the app's server, database and LLM client
-public/                    the client: html, css and ES modules, no build step
-migrations/NNN-*.sql       the schema, applied in order
-factory/                   tickets, specs, run records, evidence, kaizen
+  bin/factory.mjs          npm bin, on PATH as `factory`
+  test/cli.test.ts         node:test CLI tests
+factory/                   tickets, specs, run records, evidence, kaizen (created by factory-init)
 .pi/agents/                the station agents, linked from pi-factory/agents/
-test/                      node:test unit tests, offline
-e2e/                       Playwright specs, one per area
 ```

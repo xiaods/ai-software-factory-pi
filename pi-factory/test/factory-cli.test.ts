@@ -9,11 +9,11 @@ import { fileURLToPath } from "node:url";
 // The CLI dispatches on import; this env var makes it importable for the
 // pure-function tests below. Subprocess runs clear it again.
 process.env.FACTORY_CLI = "test";
-const { parseTicketBody } = await import("../pi-factory/scripts/cli.ts");
-const { wildcardMatch } = await import("../pi-factory/hooks/index.ts");
+const { parseTicketBody } = await import("../scripts/cli.ts");
+const { wildcardMatch } = await import("../hooks/index.ts");
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const CLI = join(ROOT, "pi-factory", "scripts", "cli.ts");
+const CLI = join(ROOT, "scripts", "cli.ts");
 
 /** Runs the CLI as a subprocess, like a station agent would. */
 function factory(args: string[], cwd: string): string {
@@ -91,13 +91,13 @@ test("parseTicketBody falls back to defaults", () => {
 });
 
 test("wildcardMatch lets '*' cross directories, like editChecks expect", () => {
-  assert.ok(wildcardMatch("*.ts", "src/server.ts"));
+  assert.ok(wildcardMatch("*.ts", "lib/server.ts"));
   assert.ok(wildcardMatch("*.ts", "a/b/c.ts"));
-  assert.ok(!wildcardMatch("*.ts", "src/server.js"));
-  assert.ok(wildcardMatch("*.js", "public/js/main.js"));
-  assert.ok(wildcardMatch("migrations/*.sql", "migrations/001-init.sql"));
-  assert.ok(wildcardMatch("migrations/*.sql", "migrations/sub/001-init.sql"));
-  assert.ok(!wildcardMatch("src/*", "public/index.html"));
+  assert.ok(!wildcardMatch("*.ts", "lib/server.js"));
+  assert.ok(wildcardMatch("*.js", "lib/main.js"));
+  assert.ok(wildcardMatch("sql/*.sql", "sql/001-init.sql"));
+  assert.ok(wildcardMatch("sql/*.sql", "sql/sub/001-init.sql"));
+  assert.ok(!wildcardMatch("src/*", "lib/index.html"));
 });
 
 test("the CLI boards tickets and picks ready ones by priority", () => {
@@ -206,7 +206,7 @@ test("install links the station agents into .pi/agents", () => {
     for (const name of ["factory-spec-writer", "factory-builder", "factory-evaluator", "factory-approver"]) {
       const linked = join(dir, ".pi", "agents", `${name}.md`);
       assert.ok(existsSync(linked), `${name} should be linked`);
-      assert.equal(readFileSync(linked, "utf8"), readFileSync(join(ROOT, "pi-factory", "agents", `${name}.md`), "utf8"));
+      assert.equal(readFileSync(linked, "utf8"), readFileSync(join(ROOT, "agents", `${name}.md`), "utf8"));
     }
     // Running it twice keeps the same four links.
     assert.equal(JSON.parse(factory(["install"], dir)).agents, 4);

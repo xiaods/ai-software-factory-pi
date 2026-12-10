@@ -14,8 +14,10 @@ and fix what doesn't.
 
 The factory CLI command is `factory/config.json`'s `cli` value once you have
 written it. Before that, if this repository ships the plugin at
-`pi-factory/`, the command is `node pi-factory/scripts/cli.ts`; the CLI
-prints its own plugin directory in `install`'s output.
+`pi-factory/`, the command is `node pi-factory/scripts/cli.ts`. Otherwise use
+the published package, versioned: `npx --yes @xds2000/pi-factory@<version>
+<command>` runs the CLI without installing anything, and `<cli> install`
+prints both its plugin directory and the exact `cli` command to record.
 
 ## 1. Check the basics
 
@@ -42,7 +44,7 @@ Look at the package manager files (`package.json`, `pyproject.toml`,
   plain `ruff check . && pytest -q` string) and ask before adding it to any
   project file.
 - **e2e**: integration or browser tests, or `true` if there are none.
-- **screenshot**: renders the app to an image at `{out}`, or `true` if the
+- **screenshot**: renders the project to an image at `{out}`, or `true` if the
   project has no UI.
 - **editChecks**: a fast per-file check for the main languages, keyed by glob,
   with `{file}` for the edited path. It runs after every edit, so it must take
@@ -87,10 +89,14 @@ file you will create or change. Ask once for confirmation, then:
    `pi-factory/templates/kaizen.md` to `factory/kaizen.md` if it doesn't exist.
 3. Run `<cli> install`. It links the four station agents into `.pi/agents/`.
 4. Install the pi package so the stations and hooks are available to every pi
-   process, including the headless subagents the line spawns:
-   `pi install <plugin dir>` (personal, recommended) or
-   `pi install <plugin dir> --local` (this project only). Say which one you
-   used. Personal scope is what makes the quality hooks run inside builders.
+   process, including the headless subagents the line spawns. Prefer the
+   versioned npm install, personal scope (recommended):
+   `pi install npm:@xds2000/pi-factory@<version>`; a checkout works too:
+   `pi install <plugin dir>`. Add `--local` for this project only. Say which
+   one you used, and that a personal install is what makes the quality hooks
+   run inside builders. When the package comes from npm, set `cli` to the
+   command `<cli> install` reports, which points at
+   `~/.pi/agent/npm/node_modules/@xds2000/pi-factory/dist/cli.js`.
 5. Make sure `.gitignore` contains the worktree directory from
    `config.worktrees.dir` (default `.pi/worktrees/`), `.factory/`,
    `.factory-worktree.json`, `factory/evidence/*` and `!factory/evidence/.gitkeep`.

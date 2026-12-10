@@ -2,9 +2,12 @@
 // selects, isolates and merges, so those steps behave the same on every run.
 //
 //   factory <command> [args]        (on PATH while the pi package is enabled)
-//   node pi-factory/scripts/cli.ts <command>   (from the repository root)
+//   node pi-factory/scripts/cli.ts <command>   (from a checkout)
+//   node <plugin>/dist/cli.js <command>        (from an npm install)
+//   npx --yes @xds2000/pi-factory@1 <command>
 //
 // Commands
+//   version                         print this package's name and version
 //   preflight                       check the main checkout is ready to run the line
 //   board                           show every ticket grouped by status
 //   next [n]                        JSON list of up to n tickets ready to start
@@ -25,12 +28,14 @@
 // the git root itself. Ledger commands (set, log, add) write to the
 // factory/ directory of the main checkout, so run them from there.
 import { execFileSync, execSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, symlinkSync, rmSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync, symlinkSync, rmSync, lstatSync, unlinkSync, realpathSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { homedir } from "node:os";
 
 const PLUGIN_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const PLUGIN = JSON.parse(readFileSync(join(PLUGIN_DIR, "package.json"), "utf8")) as { name: string; version: string };
 
 const STATUSES = [
   "ready",
@@ -232,8 +237,10 @@ function preflight(root: string, config: Config): void {
   const ignore = existsSync(join(root, ".gitignore")) ? readFileSync(join(root, ".gitignore"), "utf8") : "";
   const worktreeDir = relative(root, worktreesDir(root, config));
   if (!ignore.includes(worktreeDir)) problems.push(`add ${worktreeDir}/ to .gitignore`);
-  if (!existsSync(join(root, ".pi", "agents")) && !existsSync(join(root, "pi-factory")))
-    problems.push(`no .pi/agents/factory-*.md found, run: factory install`);
+  const agentsDir = join(root, ".pi", "agents");
+  const staleAgents = stationAgents().filter((f) => !existsSync(join(agentsDir, f)));
+  if (staleAgents.length)
+    problems.push(`station agents missing or dangling in .pi/agents (${staleAgents.join(", ")}), run: ${cliCommand(root)} install`);
   if (problems.length) {
     console.log(JSON.stringify({ ok: false, problems }, null, 2));
     process.exit(1);
@@ -416,34 +423,67 @@ function worktreeRemove(root: string, config: Config, what: string): void {
   console.log(JSON.stringify({ removed: marker.worktree, branch: marker.branch }));
 }
 
+function stationAgents(): string[] {
+  const source = join(PLUGIN_DIR, "agents");
+  return existsSync(source) ? readdirSync(source).filter((f) => f.endsWith(".md")) : [];
+}
+
+// How to reach this copy of the CLI from a repository root. Inside a checkout
+// that is the relative path to the TypeScript source, which is what a
+// committed factory/config.json wants. From an npm install it is the absolute
+// path to dist/cli.js under ~/.pi/agent/npm/node_modules/, which stays the
+// same across versions and is what Node can run: it will not strip types from
+// a .ts file inside node_modules.
+function cliCommand(root: string): string {
+  const built = join(PLUGIN_DIR, "dist", "cli.js");
+  const path = existsSync(built) ? built : join(PLUGIN_DIR, "scripts", "cli.ts");
+  // pi installs npm packages under ~/.pi/agent/npm/node_modules/<name>/, so
+  // writing that as ~/... keeps a committed factory/config.json valid for
+  // every machine that installs the same package version.
+  let home = homedir();
+  try {
+    home = realpathSync(home);
+  } catch {
+    // keep the un-resolved path; the comparison below simply won't match
+  }
+  if (path.startsWith(`${join(home, ".pi", "agent", "npm")}/`)) return `node ~${path.slice(home.length)}`;
+  const rel = relative(root, path);
+  return `node ${rel.startsWith("..") ? path : rel}`;
+}
+
 // ---------- install ----------
 //
 // pi discovers station agents in .pi/agents/, but a pi package cannot ship
 // files there, so this command links the plugin's agent definitions into the
 // repository. Symlinks keep a plugin update flowing; fall back to a copy when
-// the filesystem does not support them.
+// the filesystem does not support them. It is safe to run after every package
+// update: a link that no longer resolves (npm replaced the package directory)
+// is removed and made again.
 
 function install(root: string): void {
   const target = join(root, ".pi", "agents");
   const source = join(PLUGIN_DIR, "agents");
-  if (!existsSync(source)) fail(`no agents/ directory in ${PLUGIN_DIR}`);
+  const agents = stationAgents();
+  if (!agents.length) fail(`no agents/ directory in ${PLUGIN_DIR}`);
   mkdirSync(target, { recursive: true });
-  const existing = new Set(readdirSync(target));
   let linked = 0;
-  for (const file of readdirSync(source).filter((f) => f.endsWith(".md"))) {
+  for (const file of agents) {
     const to = join(target, file);
-    if (existing.has(file)) {
-      if (readFileSync(to, "utf8") === readFileSync(join(source, file), "utf8")) linked++;
+    const from = join(source, file);
+    if (existsSync(to)) {
+      if (readFileSync(to, "utf8") === readFileSync(from, "utf8")) linked++;
       continue;
     }
+    // A dangling symlink from an older install: drop it, then link again.
+    if (lstatSync(to, { throwIfNoEntry: false })?.isSymbolicLink()) unlinkSync(to);
     try {
-      symlinkSync(relative(dirname(to), join(source, file)), to);
+      symlinkSync(relative(dirname(to), from), to);
     } catch {
-      writeFileSync(to, readFileSync(join(source, file), "utf8"));
+      writeFileSync(to, readFileSync(from, "utf8"));
     }
     linked++;
   }
-  console.log(JSON.stringify({ agents: linked, dir: target, plugin: PLUGIN_DIR }, null, 2));
+  console.log(JSON.stringify({ agents: linked, dir: target, plugin: PLUGIN_DIR, cli: cliCommand(root), version: `${PLUGIN.name}@${PLUGIN.version}` }, null, 2));
 }
 
 function merge(root: string, config: Config, id: string, branch: string): void {
@@ -531,9 +571,12 @@ function fail(message: string): never {
 // ---------- dispatch ----------
 
 function main(): void {
+  const [command, ...rest] = process.argv.slice(2);
+  // `version` answers before the repository is inspected, so it also works
+  // outside a checkout: it tells you which installed copy of the plugin runs.
+  if (command === "version" || command === "--version" || command === "-v") return console.log(`${PLUGIN.name}@${PLUGIN.version}`);
   const root = gitRoot(process.cwd());
   const config = readConfig(root);
-  const [command, ...rest] = process.argv.slice(2);
   switch (command) {
     case "preflight":
       return preflight(root, config);

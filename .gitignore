@@ -1,9 +1,6 @@
 node_modules
 .env
-data/*.db
-data/*.db-*
-test-results/
-playwright-report/
+env
 
 # The factory builds each ticket in its own checkout here
 .pi/worktrees/
@@ -16,3 +13,7 @@ playwright-report/
 # Screenshots the evaluator takes are evidence for review, not source
 factory/evidence/*
 !factory/evidence/.gitkeep
+
+# Built CLI of the pi package; published through prepublishOnly
+pi-factory/dist/
+pi-factory/*.tgz
