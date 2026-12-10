@@ -38,7 +38,8 @@ piece is a file you can read in a few minutes:
   through the CLI.
 - **The stations are agent definitions.** `factory-spec-writer`,
   `factory-builder`, `factory-evaluator` and `factory-approver` each carry
-  their own model, tool list and system prompt in `.pi/agents/`.
+  their own tool list and system prompt in `.pi/agents/`. Models are optional
+  per station in `factory/config.json`.
 - **The quality gates are an extension.** `pi-factory/hooks/index.ts` runs the
   per-file edit check and the builder stop cord inside every pi process,
   including the headless subagents the line spawns.
@@ -105,12 +106,12 @@ it exactly what it needs and records the result. It never writes product
 code. Spec, build, inspect and approve run in parallel across tickets.
 Merging is the one step that runs strictly one at a time.
 
-| Station | Agent | Model | Where it runs | What it hands on |
-| --- | --- | --- | --- | --- |
-| Spec | [`factory-spec-writer`](pi-factory/agents/factory-spec-writer.md) | opus | main checkout | A spec with 3 to 6 acceptance criteria, each saying how it will be checked |
-| Build | [`factory-builder`](pi-factory/agents/factory-builder.md) | sonnet | its own worktree | A commit on its branch and a fixed-format report |
-| Inspect | [`factory-evaluator`](pi-factory/agents/factory-evaluator.md) | opus | the builder's worktree | A PASS or FAIL verdict as JSON, with evidence and numbered fixes |
-| Approve | [`factory-approver`](pi-factory/agents/factory-approver.md) | opus | main checkout | MERGE or ESCALATE, with a one-sentence reason |
+| Station | Agent | Where it runs | What it hands on |
+| --- | --- | --- | --- |
+| Spec | [`factory-spec-writer`](pi-factory/agents/factory-spec-writer.md) | main checkout | A spec with 3 to 6 acceptance criteria, each saying how it will be checked |
+| Build | [`factory-builder`](pi-factory/agents/factory-builder.md) | its own worktree | A commit on its branch and a fixed-format report |
+| Inspect | [`factory-evaluator`](pi-factory/agents/factory-evaluator.md) | the builder's worktree | A PASS or FAIL verdict as JSON, with evidence and numbered fixes |
+| Approve | [`factory-approver`](pi-factory/agents/factory-approver.md) | main checkout | MERGE or ESCALATE, with a one-sentence reason |
 | Merge | `factory merge` (the CLI) | none | main checkout | A merge commit, or exit code 3 (conflict) or 4 (checks fail) |
 | Supervise | [`/skill:factory-run`](pi-factory/skills/factory-run/SKILL.md) | your session | your session | The board and a one-line result per ticket |
 
@@ -514,6 +515,7 @@ numbers get worse, look at the kaizen backlog.
 | `defaultBranch` | `main` | The branch tickets build from and merge into |
 | `maxParallel` | `3` | Tickets per `/skill:factory-run` |
 | `maxRounds` | `2` | Builds per ticket before it goes to a person |
+| `stations` | `{}` | Optional per-station models, for example `{"builder": "sonnet", "evaluator": "opus:high"}`. Empty means every station runs on the session's model. |
 | `cli` | `node pi-factory/scripts/cli.ts` | How agents invoke the factory CLI from the repository root |
 | `worktrees.dir` | `.pi/worktrees/` | Where isolated builder checkouts live (must be gitignored) |
 | `gate.maxBlocks` | `3` | How many times the stop cord sends a builder back before it gives up |
@@ -527,9 +529,10 @@ numbers get worse, look at the kaizen backlog.
 | `alwaysEscalate` | `.pi/`, `.agents/`, `pi-factory/`, `factory/`, `package.json`, `package-lock.json` | Path prefixes that always go to a person |
 | `maxDiffLines` | `400` | Diffs larger than this go to a person |
 
-Station models and tool lists are not in the config: they live where pi looks
-them up, in `pi-factory/agents/*.md` (and in `.pi/agents/`, which `factory
-install` links to them). Change them there and run `factory install` again.
+Station tool lists live in `pi-factory/agents/*.md` (and in `.pi/agents/`,
+which `factory install` links to them). Models are optional per station under
+`stations` in `factory/config.json`; change them there and run `factory
+install` again only if you changed an agent file.
 
 ## Differences from the Claude Code version
 

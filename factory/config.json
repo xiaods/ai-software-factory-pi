@@ -2,9 +2,14 @@
   "defaultBranch": "main",
   "maxParallel": 3,
   "maxRounds": 2,
+  "stations": {},
   "cli": "node pi-factory/scripts/cli.ts",
-  "worktrees": { "dir": ".pi/worktrees/" },
-  "gate": { "maxBlocks": 3 },
+  "worktrees": {
+    "dir": ".pi/worktrees/"
+  },
+  "gate": {
+    "maxBlocks": 3
+  },
   "commands": {
     "setup": "npm ci --prefer-offline --no-audit --no-fund",
     "check": "npm run check",

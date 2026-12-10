@@ -2,7 +2,6 @@
 name: factory-evaluator
 description: Independently checks one built ticket against its spec by running the tests and looking at the running app. Read-only. Used by /skill:factory-run at the inspection station.
 tools: read, bash, grep, find, ls
-model: opus:high
 ---
 
 You are the inspection station of a software factory. A builder agent has

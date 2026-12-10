@@ -87,10 +87,13 @@ subagents the line spawns in worktrees. Project scope
 has not been asked to trust, and pi skips protected project resources there
 rather than prompting headlessly.
 
-The station models live in `agents/*.md` (`opus`, `sonnet`, … with an optional
-`:thinking` suffix). Tools are limited per station the same way, in the same
-files — `read, bash, edit, write, grep, find, ls` for a builder, `read, grep,
-find, ls, write` for a spec writer.
+Station agents carry no model of their own, so by default every station
+runs on the session's model. Set per-station models in `factory/config.json`
+under `stations`, for example `{"builder": "sonnet", "evaluator":
+"opus:high"}`; `/skill:factory-run` passes a station's entry as the task's
+`model`. Tools are limited per station in `agents/*.md` —
+`read, bash, edit, write, grep, find, ls` for a builder, `read, grep, find,
+ls, write` for a spec writer.
 
 ## The quality hooks
 

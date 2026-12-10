@@ -68,6 +68,10 @@ config.
   destructive SQL escalate. Otherwise leave the key out and add the schema
   paths to `alwaysEscalate`.
 - **maxDiffLines**: keep 400 unless the user says otherwise.
+- **stations**: optional per-station models, for example
+  `{"builder": "sonnet", "evaluator": "opus:high"}`. Station agents carry no
+  model of their own, so without entries every station runs on the session's
+  model. Ask the user which models they want before filling this in.
 
 ## 4. Show the plan, then write it
 

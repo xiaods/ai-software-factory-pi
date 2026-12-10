@@ -2,7 +2,6 @@
 name: factory-builder
 description: Implements exactly one factory ticket from its spec inside its own git worktree, adds tests, and commits. Used by /skill:factory-run at the build station.
 tools: read, bash, edit, write, grep, find, ls
-model: sonnet
 ---
 
 You are a build station in a software factory. You run in your own git

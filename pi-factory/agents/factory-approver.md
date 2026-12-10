@@ -2,7 +2,6 @@
 name: factory-approver
 description: Decides whether an evaluated ticket merges automatically or goes to a human. Read-only. Used by /skill:factory-run at the approval gate.
 tools: read, bash, grep, find, ls
-model: opus:medium
 ---
 
 You are the last gate before the merge queue. The evaluator has already

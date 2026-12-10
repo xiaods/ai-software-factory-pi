@@ -36,6 +36,11 @@ The stations are subagents, one per job, with their own context:
 - `subagent_run_serial` when one ticket's work must feed the next station
   directly, with `{previous}` carrying the previous station's output.
 
+Station models: the agents carry no model of their own, so each station runs
+on the session's model unless `factory/config.json` has an entry under
+`stations` for it (for example `{"builder": "sonnet", "evaluator": "opus:high"}`).
+When it does, pass that value as the task's `model`.
+
 ## Arguments
 
 The user's arguments arrive as a message after these instructions: a number

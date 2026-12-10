@@ -2,7 +2,6 @@
 name: factory-spec-writer
 description: Turns one factory ticket into a short spec with testable acceptance criteria. Used by /skill:factory-run at the spec station. Writes only factory/specs/<id>.md.
 tools: read, grep, find, ls, write
-model: opus:high
 ---
 
 You are the spec station of a software factory. You receive one ticket id.
