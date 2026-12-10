@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/patchy631/ai-software-factory?color=blue"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/xiaods/ai-software-factory-pi?color=blue"></a>
   <a href="#requirements"><img alt="Node 22.18 or later" src="https://img.shields.io/badge/node-%3E%3D22.18-339933?logo=node.js&logoColor=white"></a>
   <a href="pi-factory/"><img alt="pi package" src="https://img.shields.io/badge/pi-package-7C3AED?logo=data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0IDQiPjxjaXJjbGUgY3g9IjIiIGN5PSIyIiByPSIxLjgiIGZpbGw9IiNmZmYiLz48L3N2Zz4="></a>
 </p>
@@ -19,7 +19,7 @@
   <a href="#get-started">Get started</a> ·
   <a href="#how-the-line-works">How the line works</a> ·
   <a href="#bring-the-factory-to-your-own-codebase">Use it in your codebase</a> ·
-  <a href="#differences-from-the-claude-code-version">vs. the Claude Code version</a>
+  <a href="pi-factory/README.md">Package docs</a>
 </p>
 
 A working AI software factory you can run on your laptop and install into your
@@ -62,7 +62,6 @@ them.
 - [Running the factory](#running-the-factory)
 - [Bring the factory to your own codebase](#bring-the-factory-to-your-own-codebase)
 - [Settings you can change](#settings-you-can-change)
-- [Differences from the Claude Code version](#differences-from-the-claude-code-version)
 - [Troubleshooting](#troubleshooting)
 - [Repo map](#repo-map)
 
@@ -107,8 +106,8 @@ Merging is the one step that runs strictly one at a time.
 | Build | [`factory-builder`](pi-factory/agents/factory-builder.md) | its own worktree | A commit on its branch and a fixed-format report |
 | Inspect | [`factory-evaluator`](pi-factory/agents/factory-evaluator.md) | the builder's worktree | A PASS or FAIL verdict as JSON, with evidence and numbered fixes |
 | Approve | [`factory-approver`](pi-factory/agents/factory-approver.md) | main checkout | MERGE or ESCALATE, with a one-sentence reason |
-| Merge | `factory merge` (the CLI) | none | main checkout | A merge commit, or exit code 3 (conflict) or 4 (checks fail) |
-| Supervise | [`/skill:factory-run`](pi-factory/skills/factory-run/SKILL.md) | your session | your session | The board and a one-line result per ticket |
+| Merge | `factory merge` (the CLI) | main checkout | A merge commit, or exit code 3 (conflict) or 4 (checks fail) |
+| Supervise | [`/skill:factory-run`](pi-factory/skills/factory-run/SKILL.md) | your session | The board and a one-line result per ticket |
 
 ### One ticket, start to finish
 
@@ -208,7 +207,7 @@ cheaper and earlier than the one after it.
 
 | Layer | When it runs | What it catches | Where |
 | --- | --- | --- | --- |
-| Edit check | After every `write` or `edit` by any agent | Whatever the `editChecks` in `factory/config.json` catch. Here: type errors in `.ts` files and syntax errors in `.js` files. A failing check turns the tool result into an error for the editing agent. | [`hooks/index.ts`](pi-factory/hooks/index.ts) (`tool_result`) |
+| Edit check | After every `write` or `edit` by any agent | Whatever the `editChecks` in `factory/config.json` catch, for example type errors in `.ts` files and syntax errors in `.js` files. A failing check turns the tool result into an error for the editing agent. | [`hooks/index.ts`](pi-factory/hooks/index.ts) (`tool_result`) |
 | Stop cord | When a builder tries to finish | Uncommitted work, or the `check` command failing. The gate sends its reason back to the builder up to `gate.maxBlocks` times, then lets it stop with a failing report so the line escalates instead of looping. | [`hooks/index.ts`](pi-factory/hooks/index.ts) (`agent_before_settle`) |
 | Inspection | After every build | Criteria without real evidence, broken layout, removed features, weakened tests, unrelated changes | [`factory-evaluator.md`](pi-factory/agents/factory-evaluator.md) |
 | Hard rules | Before approval | Changes to `alwaysEscalate` paths, deleted files, diffs over `maxDiffLines`, edited migrations, new migrations matching the destructive pattern | `escalation-check` in [`cli.ts`](pi-factory/scripts/cli.ts) |
@@ -248,6 +247,7 @@ for an agent.
 | `worktree add <id>` | Creates an isolated checkout under `.pi/worktrees/` with a marker file for the stop cord |
 | `worktree list` / `worktree remove <id>` | Lists or cleans up the line's worktrees |
 | `merge <id> <branch>` | The merge queue: merge, run checks on the result, commit or abort |
+| `version` | Prints the installed package name and version |
 | `install` | Links the four station agents from the package into `.pi/agents/` |
 | `commit-ledger [message]` | Commits changes under `factory/` |
 | `report` | Yield numbers: merged, merged on the first build, sent to a human, minutes per ticket |
@@ -267,7 +267,7 @@ parallel agents never fight over status files.
 ### Install and check the starting point
 
 ```bash
-git clone <this repository> ai-software-factory-pi
+git clone https://github.com/xiaods/ai-software-factory-pi.git
 cd ai-software-factory-pi
 npm ci
 npm run check                     # type check + unit tests
@@ -290,6 +290,12 @@ subagents that build in worktrees. The repository also declares the package in
 `.pi/settings.json` (project scope), which is enough for the skills in your
 own session.
 
+A worktree under `.pi/worktrees/` is a new project path for pi. With personal
+scope the package loads there without asking, which is the reason for the
+recommendation. With project scope only, pi skips protected project resources
+in that path, so the edit check and the stop cord do not run inside builders
+until the worktree path is trusted.
+
 When the package comes from npm, the factory CLI is
 `node ~/.pi/agent/npm/node_modules/@xds2000/pi-factory/dist/cli.js`;
 `factory install` prints the exact command to put in `factory/config.json`.
@@ -298,9 +304,12 @@ for pinning, updating and publishing.
 
 ### Run the line
 
-Open pi in the repository:
+The repository ships the package, not a ledger, so the first run starts with
+`/skill:factory-init`: it writes `factory/config.json`, the `factory/` folders
+and a few starter tickets, and stops if the checks aren't green.
 
 ```
+> /skill:factory-init       # first time only
 > /skill:factory-board      # see the tickets and their status
 > /skill:factory-run 1      # spec, build, inspect, approve and merge one ticket
 ```
@@ -336,7 +345,7 @@ ls .pi/worktrees/                  # worktrees still on the line
 | `/skill:factory-run <id>` | Runs that one ticket |
 | `/skill:factory-board` | Board plus report |
 | `/skill:factory-approve <id>` | You reviewed an escalated ticket and accept it. It goes to the merge queue. |
-| `/skill:factory-reject <id> "reason"` | Rejects the ticket and adds a line to [`factory/kaizen.md`](factory/kaizen.md) |
+| `/skill:factory-reject <id> "reason"` | Rejects the ticket and adds a line to `factory/kaizen.md` |
 | `/skill:factory-add "Anything you can see"` | Files a new ticket |
 | `/skill:factory-init` | Sets the factory up in a repository, or re-checks an existing setup |
 
@@ -353,9 +362,11 @@ improvements to the factory.
 
 ### Improving the factory (kaizen)
 
-[`factory/kaizen.md`](factory/kaizen.md) is the backlog for the factory
-itself, separate from the product backlog. Every rejection, repeated evaluator
-failure or escalation that shouldn't have happened is a reason to add a line.
+`factory/kaizen.md` (started from
+[`pi-factory/templates/kaizen.md`](pi-factory/templates/kaizen.md)) is the
+backlog for the factory itself, separate from the product backlog. Every
+rejection, repeated evaluator failure or escalation that shouldn't have
+happened is a reason to add a line.
 You fix most of them in `CLAUDE.md` or `factory/config.json`, which live in
 your repository. When the fix belongs in the factory itself, change the
 package: `pi-factory/` here, a fork of it in your own project.
@@ -460,10 +471,11 @@ numbers get worse, look at the kaizen backlog.
 
 ## Settings you can change
 
-`factory/config.json`. The second column shows the defaults that
-`/skill:factory-init` writes to your repository.
+`factory/config.json` is yours; `/skill:factory-init` writes a first one from
+[`pi-factory/templates/config.json`](pi-factory/templates/config.json). The
+second column shows an example value for a Node project.
 
-| Key | This repo | What it controls |
+| Key | Example | What it controls |
 | --- | --- | --- |
 | `defaultBranch` | `main` | The branch tickets build from and merge into |
 | `maxParallel` | `3` | Tickets per `/skill:factory-run` |
@@ -487,39 +499,19 @@ which `factory install` links to them). Models are optional per station under
 `stations` in `factory/config.json`; change them there and run `factory
 install` again only if you changed an agent file.
 
-## Differences from the Claude Code version
-
-Same line, different harness. What changed and why:
-
-| | Claude Code version | This version |
-| --- | --- | --- |
-| Command syntax | `/factory:run 3` | `/skill:factory-run 3` (pi skill names are hyphenated) |
-| Stations | subagents in `.claude/agents` with `isolation: worktree` | agent definitions in `.pi/agents`; isolation is a worktree the CLI creates, because pi agent files describe the prompt, not the checkout |
-| Hooks | shell scripts on `PostToolUse` / `SubagentStop` | one TypeScript extension on `tool_result` / `agent_before_settle`, the events pi exposes |
-| Stop cord state | `$worktree/.factory/gate-blocks` | `.factory-worktree.json` at the worktree root, gitignored |
-| Worktrees | `.claude/worktrees/` | `.pi/worktrees/` |
-| Cost accounting | run JSON from `claude -p` | dropped (child usage is visible in the subagent result; the report still counts rounds, fails and minutes) |
-| Plugin loading | `claude --plugin-dir`, `claude plugin install` | `pi install ./pi-factory`, and `.pi/settings.json` in the repo |
-
-One thing to know about pi's project trust: a worktree under `.pi/worktrees/`
-is a new project path. If you installed the package in personal scope, pi
-loads it there without asking — that is why personal scope is the
-recommendation. With project scope only, the stop cord and edit check will not
-run inside builders until the worktree path is trusted.
-
 ## Troubleshooting
 
-**`factory: factory/config.json not found`** — run `/skill:factory-init`.
-**`Unknown agent: "factory-builder"`** — the station agents are missing from
-`.pi/agents/`; run `npm run factory -- install`.
-**A builder finished without the stop cord firing** — the hooks are not loaded
-in the worktree's pi process. Check the install scope (`pi list`); personal
-scope covers headless subagents, project scope needs a trusted worktree path.
-**`add .pi/worktrees/ to .gitignore`** — `/skill:factory-init` lists it; add
-it by hand if you prefer.
-**Headless runs from the issue listener do nothing** — the listener runs
-`pi -a` to trust the repository for the run; make sure the package is installed
-and the repository is on the default branch with a clean tree.
+- **`factory: factory/config.json not found`** — run `/skill:factory-init`.
+- **`Unknown agent: "factory-builder"`** — the station agents are missing from
+  `.pi/agents/`; run `npm run factory -- install`.
+- **A builder finished without the stop cord firing** — the hooks are not
+  loaded in the worktree's pi process. Check the install scope (`pi list`), and
+  see the project-trust note under [Get started](#get-started).
+- **`add .pi/worktrees/ to .gitignore`** — `/skill:factory-init` lists it; add
+  it by hand if you prefer.
+- **Headless runs from the issue listener do nothing** — the listener runs
+  `pi -a` to trust the repository for the run; make sure the package is
+  installed and the repository is on the default branch with a clean tree.
 
 ## Repo map
 
@@ -533,6 +525,8 @@ pi-factory/                the factory as a pi package
   bin/factory              CLI shim
   bin/factory.mjs          npm bin, on PATH as `factory`
   test/cli.test.ts         node:test CLI tests
-factory/                   tickets, specs, run records, evidence, kaizen (created by factory-init)
+  templates/               starter config.json and kaizen.md
 .pi/agents/                the station agents, linked from pi-factory/agents/
+factory/                   tickets, specs, run records, evidence, kaizen
+                           (not in the repo; /skill:factory-init creates it)
 ```

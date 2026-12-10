@@ -6,9 +6,10 @@ approval gate and a merge queue happen in between; tested code lands on the
 default branch at the other end. A person only looks at the tickets the line
 can't settle on its own.
 
-This is the pi-native rebuild of the Claude Code factory in the repository
-root. It keeps the design — agents decide, the CLI records — and swaps every
-moving part for its pi equivalent:
+This is the pi-native rebuild of the Claude Code factory
+[patchy631/ai-software-factory](https://github.com/patchy631/ai-software-factory).
+It keeps the design — agents decide, the CLI records — and swaps every moving
+part for its pi equivalent:
 
 | Claude Code version | This package |
 | --- | --- |
@@ -25,11 +26,11 @@ moving part for its pi equivalent:
 ```
 pi-factory/
 ├── package.json        pi package manifest: the hooks extension and the skills
-├── agents/             the four stations (name, tools, model, system prompt)
-│   ├── factory-spec-writer.md     opus — writes factory/specs/<id>.md
-│   ├── factory-builder.md         sonnet — builds in its own worktree
-│   ├── factory-evaluator.md       opus — independent inspection, read-only
-│   └── factory-approver.md        opus — MERGE or ESCALATE, read-only
+├── agents/             the four stations (name, tools, system prompt)
+│   ├── factory-spec-writer.md     writes factory/specs/<id>.md
+│   ├── factory-builder.md         builds in its own worktree
+│   ├── factory-evaluator.md       independent inspection, read-only
+│   └── factory-approver.md        MERGE or ESCALATE, read-only
 ├── skills/             the commands the user runs
 │   ├── factory-run/SKILL.md       the line supervisor
 │   ├── factory-board/SKILL.md     board + yield report
@@ -41,7 +42,7 @@ pi-factory/
 ├── scripts/
 │   ├── cli.ts          the deterministic half: board, next, worktree, merge…
 │   └── listen-issues.sh  GitHub issue intake
-├── dist/cli.js         scripts/cli.ts compiled: what the npm package runs
+├── dist/cli.js         scripts/cli.ts compiled (built, gitignored): what the npm package runs
 ├── bin/
 │   ├── factory         the shim the repository uses (`npm run factory`)
 │   └── factory.mjs     the npm bin, on PATH as `factory`
